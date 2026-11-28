@@ -3,6 +3,7 @@ import uvicorn
 from app.database.connection import db
 from app.routes.student import router as student_router
 from app.routes.book import router as book_router
+from app.routes.auth import router as auth_router
 
 
 app = FastAPI(
@@ -22,6 +23,7 @@ def read_root():
 
 app.include_router(student_router)
 app.include_router(book_router)
+app.include_router(auth_router)
 
 
 if __name__ == "__main__":
