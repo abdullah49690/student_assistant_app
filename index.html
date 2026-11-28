@@ -1,0 +1,211 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Registration</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #141e30, #243b55);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 380px;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            text-align: center;
+            color: #243b55;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+            color: #4e1515;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: #243b55;
+        }
+
+        .error {
+            color: red;
+            font-size: 12px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #243b55;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #141e30;
+        }
+
+        #success {
+            color: rgb(9, 116, 162);
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>Create Account</h2>
+        <p class="subtitle">Enter your details to register</p>
+
+        <form id="registerForm">
+
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="username"
+                       placeholder="Enter your username">
+                <span class="error" id="usernameError"></span>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="password"
+                       placeholder="Enter your password">
+                <span class="error" id="passwordError"></span>
+            </div>
+
+            <div class="input-group">
+                <label>Confirm Password</label>
+                <input type="password" id="confirmPassword"
+                       placeholder="Confirm your password">
+                <span class="error" id="confirmError"></span>
+            </div>
+
+            <button type="submit">Save</button>
+
+            <p id="success"></p>
+
+        </form>
+
+    </div>
+
+    <script>
+
+        // Get form elements
+        const form = document.getElementById("registerForm");
+
+        form.addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            // Get input values
+            let username = document.getElementById("username").value.trim();
+            let password = document.getElementById("password").value;
+            let confirmPassword = document.getElementById("confirmPassword").value;
+
+            // Get error message elements
+            let usernameError = document.getElementById("usernameError");
+            let passwordError = document.getElementById("passwordError");
+            let confirmError = document.getElementById("confirmError");
+            let success = document.getElementById("success");
+
+            // Clear previous messages
+            usernameError.innerHTML = "";
+            passwordError.innerHTML = "";
+            confirmError.innerHTML = "";
+            success.innerHTML = "";
+
+            let isValid = true;
+
+            // Username validation
+            if (username === "") {
+                usernameError.innerHTML = "Username is required!";
+                isValid = false;
+            }
+
+            // Password validation
+            if (password === "") {
+                passwordError.innerHTML = "Password is required!";
+                isValid = false;
+            }
+            else if (password.length < 8) {
+                passwordError.innerHTML =
+                    "Password must be at least 8 characters long!";
+                isValid = false;
+            }
+
+            // Confirm password validation
+            if (confirmPassword === "") {
+                confirmError.innerHTML =
+                    "Please confirm your password!";
+                isValid = false;
+            }
+            else if (password !== confirmPassword) {
+                confirmError.innerHTML =
+                    "Passwords do not match!";
+                isValid = false;
+            }
+
+            // Final result
+            if (isValid) {
+                success.innerHTML =
+                    "Account saved successfully!";
+
+                form.reset();
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
+```

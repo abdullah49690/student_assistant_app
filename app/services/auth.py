@@ -1,0 +1,101 @@
+from typing import Any
+from bson import ObjectId
+from fastapi import HTTPException
+from pymongo.errors import DuplicateKeyError
+
+from app.database.connection import user_collection
+from app.schema.auth import UserSignup, UserResponse
+from app.utils.security import hash_password
+
+def create_user(user: UserSignup) -> UserResponse:
+    # First normalize the email
+    email = str(user.email.strip().lower())
+    # First of all check email duplication
+    existing_user = user_collection.find_one({"email": email})
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail= "This email has already used, Please try different."
+        )
+    # Here we check the role
+    if user.role == "student":
+        verification_status = "approved"
+    else:
+        verification_status = "pending"
+    # Here we check teacher's valid institiute id
+    if user.role == "teacher":
+        if not ObjectId.is_valid(user.institute_id):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid institute id"
+            )
+
+        institute_id = ObjectId(user.institute_id)
+
+        check_id = user_collection.find_one({
+            "_id": institute_id,
+            "role": "institute",
+            "verification_status": "approved"
+        })
+
+        if not check_id:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Institute with {institute_id} ID doesn't exist!"
+            )
+
+    user_data: dict[str, Any] = {
+            "name": user.name,
+            "email": email,
+            "password_hash": hash_password(user.password),
+            "role": user.role,
+            "verification_status": verification_status
+    }
+
+
+    if user.role == "student":
+        assert user.degree is not None
+        assert user.major is not None
+        assert user.board is not None
+        assert user.study_year is not None
+
+        user_data.update({
+            "degree": user.degree,
+            "major": user.major,
+            "board": user.board,
+            "study_year": user.study_year})
+
+
+
+    elif user.role == "teacher":
+        assert user.designation is not None
+
+        user_data.update({
+            "designation": user.designation,
+            "institute_id": institute_id
+            })
+
+
+    elif user.role == "institute":
+        assert user.registration_number is not None
+
+        user_data.update({
+            "registration_number": user.registration_number
+            })
+
+    try:
+        result = user_collection.insert_one(user_data)
+        user_id = str(result.inserted_id)
+    except DuplicateKeyError:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already exists!"
+        )
+
+    return UserResponse(
+        id = user_id,
+        name= user.name,
+        email= user.email,
+        role= user.role,
+        verification_status= verification_status
+        )

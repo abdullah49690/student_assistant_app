@@ -1,0 +1,28 @@
+from fastapi import FastAPI
+import uvicorn
+from app.database.connection import db
+from app.routes.student import router as student_router
+from app.routes.book import router as book_router
+
+
+app = FastAPI(
+    version= "1.0.0",
+    title="Student Assistant App",
+    description= "This app helps students, teachers, and institutes connect and share educational resources."
+)
+
+@app.get("/health/db")
+def check_db():
+    db.client.admin.command("ping")
+    return "Connected Successfully!"
+
+@app.get("/")
+def read_root():
+    return "Hello Students"
+
+app.include_router(student_router)
+app.include_router(book_router)
+
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
