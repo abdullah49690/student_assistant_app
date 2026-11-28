@@ -18,12 +18,14 @@ class UserSignup(BaseModel):
 
     @field_validator("name", "degree", "major", "board", "study_year", "designation",
                      "institute_id", "registration_number", mode="before")
-    @classmethod
-    def strip_whitespace(cls, value):
-        if isinstance(value, str):
-            return value.strip()
-        return value
 
+    @classmethod
+    def empty_string_to_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+
+        return value
 
 
     # student-specific
