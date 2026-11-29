@@ -4,8 +4,8 @@ from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from app.database.connection import user_collection
-from app.schema.auth import UserSignup, UserResponse
-from app.utils.security import hash_password
+from app.schema.auth import UserSignup, UserResponse, UserLogin, TokenResponse
+from app.utils.security import hash_password, verify_password, create_access_token
 
 def create_user(user: UserSignup) -> UserResponse:
     # First normalize the email
@@ -99,3 +99,46 @@ def create_user(user: UserSignup) -> UserResponse:
         role= user.role,
         verification_status= verification_status
         )
+
+
+def user_login(user: UserLogin) -> TokenResponse:
+    # Normalize the email
+    email = str(user.email).strip().lower()
+
+    check_user = user_collection.find_one(
+        {"email":email},
+        {"password_hash":1, "verification_status":1}
+    )
+    # assert check_user
+
+    if not check_user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    user_id = str(check_user["_id"])
+    user_status = check_user["verification_status"]
+    user_password = check_user["password_hash"]
+
+
+    password_check = verify_password(user.password, user_password)
+
+    if password_check == False:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid password!"
+            )
+
+    if user_status != "approved":
+        raise HTTPException(
+            status_code=403,
+            detail= "You are not approved yet!"
+        )
+
+    access_token = create_access_token(user_id)
+
+    return TokenResponse(
+        access_token=access_token
+
+    )
