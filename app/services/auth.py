@@ -118,7 +118,7 @@ def user_login(user: UserLogin) -> TokenResponse:
         )
 
     user_id = str(check_user["_id"])
-    user_status = check_user["verification_status"]
+    # user_status = check_user["verification_status"]
     user_password = check_user["password_hash"]
 
 
@@ -130,11 +130,11 @@ def user_login(user: UserLogin) -> TokenResponse:
             detail="Invalid password!"
             )
 
-    if user_status != "approved":
-        raise HTTPException(
-            status_code=403,
-            detail= "You are not approved yet!"
-        )
+    # if user_status != "approved":
+    #     raise HTTPException(
+    #         status_code=403,
+    #         detail= "You are not approved yet!"
+    #     )
 
     access_token = create_access_token(user_id)
 
@@ -168,3 +168,94 @@ def get_pending_teacher(institute_id: ObjectId):
 
 
     return teachers
+
+
+def approve_teacher(
+        institute_id: ObjectId,
+        teacher_id: str
+    ):
+    if not ObjectId.is_valid(teacher_id):
+        raise HTTPException(
+            status_code=400,
+            detail= "Invalid teacher ID"
+        )
+
+
+    result = user_collection.update_one(
+        {
+            "_id": ObjectId(teacher_id),
+            "role": "teacher",
+            "institute_id": institute_id,
+            "verification_status": "pending"
+        },
+        {
+            "$set": {"verification_status": "approved"}
+        }
+    )
+
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail= "No pending teacher found for this institute"
+        )
+
+    return{
+        "message": "Teacher approved successfully!"
+    }
+
+
+def reject_teacher(institute_id: ObjectId, teacher_id:str):
+    if not ObjectId.is_valid(teacher_id):
+        raise HTTPException(
+            status_code=400,
+            detail= "Invalid teacher ID"
+        )
+
+    result = user_collection.update_one(
+        {
+            "_id": ObjectId(teacher_id),
+            "role": "teacher",
+            "institute_id": institute_id,
+            "verification_status": "pending"
+        },
+        {
+            "$set":{"verification_status":"rejected"}
+        }
+    )
+
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="No pending teacher found for this institute"
+        )
+
+    return{
+        "message": "Teacher is rejected!"
+    }
+
+def request_again(teacher_id: str):
+    if not ObjectId.is_valid(teacher_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid teacher ID"
+        )
+
+    get_teacher = user_collection.update_one(
+        {
+            "_id": ObjectId(teacher_id),
+            "role": "teacher",
+            "verification_status": "rejected"
+        },
+        {
+            "$set": {"verification_status": "pending"}
+        })
+
+    if get_teacher.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="You are not on rejected state!"
+        )
+
+    return{
+        "message": "Your request has been submitted successfully!"
+    }

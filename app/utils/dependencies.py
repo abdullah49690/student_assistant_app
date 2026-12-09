@@ -12,7 +12,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
 
     # First decode the token
     user_id = decode_access_token(token)
-    
+
 
     if user_id is None or not ObjectId.is_valid(user_id):
         raise HTTPException(
@@ -29,15 +29,18 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     )
 
 
+
     # check whether the user still exists
     if current_user is None:
         raise HTTPException(
-            status_code=401,
+            status_code=404,
             detail= "User not found!"
         )
 
     # convert ObjectId back into string
     current_user["_id"] = str(current_user["_id"])
+    if current_user.get("institute_id") is not None:
+        current_user["institute_id"] = str(current_user["institute_id"])
 
     # return the authenticated user's information
 
@@ -59,3 +62,26 @@ def require_role(*allowed_role: str):
         return current_user
 
     return role_checker
+
+
+def require_approved_role(*allowed_role: str):
+
+    def role_cheker(current_user: dict = Depends(get_current_user)):
+
+        user_role = current_user.get("role")
+        user_verification_status = current_user.get("verification_status")
+        if not user_role in allowed_role:
+            raise HTTPException(
+                status_code=403,
+                detail= "You do not have permission to access this resource!"
+            )
+
+        if user_verification_status != "approved":
+            raise HTTPException(
+                status_code=403,
+                detail= "You are not approved yet!"
+            )
+
+        return current_user
+
+    return role_cheker

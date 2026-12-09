@@ -1,8 +1,9 @@
 from fastapi import Depends
 from fastapi import APIRouter
+from bson import ObjectId
 from app.schema.auth import UserSignup, UserResponse, TokenResponse, UserLogin
-from app.services.auth import create_user, user_login
-from app.utils.dependencies import get_current_user, require_role
+from app.services.auth import create_user, user_login, request_again
+from app.utils.dependencies import get_current_user, require_role, require_approved_role
 
 
 router = APIRouter(
@@ -47,3 +48,15 @@ def multi_user(current_user: dict = Depends(require_role("teacher", "student")))
         "message": "Access granted",
         "role": f"Your role is {current_user["role"]}"
     }
+
+@router.get("/approved_role")
+def approved_role_route(current_user:dict = Depends(require_approved_role("teacher"))):
+    return{
+        "message": "Access Granted!",
+        "role": current_user["role"]
+    }
+
+@router.post("/teache/request_again")
+def request_again_route(
+    current_user: dict = Depends(require_role("teacher"))):
+    return request_again(current_user["_id"])
