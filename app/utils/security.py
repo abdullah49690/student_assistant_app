@@ -43,6 +43,7 @@ def create_access_token(user_id:str) -> str:
 
 
 def decode_access_token(token:str) -> str | None:
+
     try:
         payload = jwt.decode(
             token,
@@ -53,9 +54,11 @@ def decode_access_token(token:str) -> str | None:
         user_id = payload.get("sub")
 
         if not user_id:
+            print("JWT decoded, but sub is missing!")
             return None
 
         return user_id
 
-    except jwt.InvalidTokenError:
+    except jwt.InvalidTokenError as exc:
+        print("JWT Decoding error!", repr(exc))
         return None

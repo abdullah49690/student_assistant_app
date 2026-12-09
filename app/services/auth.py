@@ -41,7 +41,7 @@ def create_user(user: UserSignup) -> UserResponse:
         if not check_id:
             raise HTTPException(
                 status_code=404,
-                detail=f"Institute with {institute_id} ID doesn't exist!"
+                detail=f"Institute with {institute_id} ID doesn't exist! \n Maybe it is not approved yet!"
             )
 
     user_data: dict[str, Any] = {
@@ -142,3 +142,29 @@ def user_login(user: UserLogin) -> TokenResponse:
         access_token=access_token
 
     )
+
+
+def get_pending_teacher(institute_id: ObjectId):
+
+    pending_teacher = user_collection.find(
+        {
+            "role": "teacher",
+            "institute_id":institute_id,
+            "verification_status": "pending"
+        },
+        {
+            "name":1,
+            "email":1,
+            "designation":1,
+            "verification_status":1
+        }
+    ).sort("name",1)
+
+
+    teachers= list(pending_teacher)
+
+    for teacher in teachers:
+        teacher["_id"] = str(teacher["_id"])
+
+
+    return teachers
