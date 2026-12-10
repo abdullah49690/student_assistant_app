@@ -5,6 +5,8 @@ from app.routes.student import router as student_router
 from app.routes.book import router as book_router
 from app.routes.auth import router as auth_router
 from app.routes.institute import router as institute_router
+from app.routes.notes import router as notes_router
+from app.routes.notes import student_router as student_router
 
 
 app = FastAPI(
@@ -26,6 +28,8 @@ app.include_router(student_router)
 app.include_router(book_router)
 app.include_router(auth_router)
 app.include_router(institute_router)
+app.include_router(notes_router)
+app.include_router(student_router)
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

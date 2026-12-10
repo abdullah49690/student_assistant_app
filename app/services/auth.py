@@ -230,7 +230,7 @@ def reject_teacher(institute_id: ObjectId, teacher_id:str):
         )
 
     return{
-        "message": "Teacher is rejected!"
+        "message": "Teacher has been rejected!"
     }
 
 def request_again(teacher_id: str):
