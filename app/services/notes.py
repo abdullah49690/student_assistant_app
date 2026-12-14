@@ -76,7 +76,8 @@ async def create_note(
         result = notes_collection.insert_one(note_document)
 
     except Exception:
-        file_location.unlink(missing_ok=True)\
+        file_location.unlink(missing_ok=True)
+        raise
 
     return{
         "message": "Note inserted Successfully",
@@ -98,10 +99,10 @@ def get_teacher_notes(teacher_id: str):
     {
         "title":1,
         "subject":1,
-        "degree":1,
-        "major":1,
+        "qualification_id":1,
+        "program_id":1,
         "board":1,
-        "study_year":1,
+        "study_level_id":1,
         "created_at":1
     }
     ).sort("created_at", -1)
@@ -117,10 +118,10 @@ def get_teacher_notes(teacher_id: str):
 
 def get_available_notes(student:dict):
     query = {
-        "degree": student["degree"],
-        "major": student["major"],
+        "qualification_id": student["qualification_id"],
+        "program_id": student["program_id"],
         "board": student["board"],
-        "study_year": student["study_year"]
+        "study_level_id": student["study_level_id"]
     }
 
     note_cursor = notes_collection.find(
@@ -128,10 +129,10 @@ def get_available_notes(student:dict):
         {
             "title":1,
             "subject":1,
-            "degree":1,
-            "major":1,
+            "qualification_id":1,
+            "program_id":1,
             "board":1,
-            "study_year":1,
+            "study_level_id":1,
             "original_filename":1,
             "created_at":1
         }

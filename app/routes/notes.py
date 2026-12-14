@@ -12,11 +12,11 @@ router = APIRouter(
 async def upload_notes_route(
     title: str = Form(...),
     subject: str = Form(...),
-    degree: str = Form(...),
-    major: str = Form(...),
+    qualification_id: str = Form(...),
+    program_id: str = Form(...),
     board:  str = Form(...),
-    study_year: str = Form(...),
-    semester: str | None = Form(None),
+    study_level_id: str = Form(...),
+
 
     file: UploadFile = File(...),
     current_user: dict = Depends(require_approved_role("teacher"))
@@ -24,11 +24,10 @@ async def upload_notes_route(
     note_data = UploadNotes(
         title=title,
         subject=subject,
-        degree=degree,
-        major=major,
+        qualification_id=qualification_id,
+        program_id=program_id,
         board=board,
-        study_year=study_year,
-        semester=semester
+        study_level_id=study_level_id
     )
 
 

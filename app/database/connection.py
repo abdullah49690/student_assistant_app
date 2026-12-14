@@ -12,3 +12,4 @@ book_collection = db["books"]
 user_collection = db["users"]
 user_collection.create_index("email", unique=True)
 notes_collection = db["notes"]
+papers_collection = db["past_papers"]
