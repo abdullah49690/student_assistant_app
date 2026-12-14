@@ -1,5 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field, model_validator, field_validator
 from typing import Literal
+from app.utils.academic import normalize_data, validate_academic_selection
+from app.utils.academic_catalog import get_qualification
 
 class UserSignup(BaseModel):
     name: str = Field(min_length=2, max_length=100)
@@ -16,23 +18,34 @@ class UserSignup(BaseModel):
         return value
 
 
-    @field_validator("name", "degree", "major", "board", "study_year", "designation",
-                     "institute_id", "registration_number", mode="before")
+    @field_validator("name","designation","institute_id", "registration_number", mode="before")
 
     @classmethod
-    def empty_string_to_none(cls, value):
+    def clean_general_field(cls, value):
         if isinstance(value, str):
             value = value.strip()
             return value or None
 
         return value
 
+    @field_validator(
+        "qualification_id",
+        "program_id",
+        "board",
+        "study_level_id",
+        mode="before"
+    )
+
+    @classmethod
+    def normalize_field(cls, value):
+        return normalize_data(value)
+
 
     # student-specific
-    degree: str | None = None
-    major: str | None = None
+    qualification_id: str | None = None
+    program_id: str | None = None
     board: str | None = None
-    study_year: str | None = None
+    study_level_id: str | None = None
 
 
     # Teacher-specific
@@ -48,12 +61,20 @@ class UserSignup(BaseModel):
     def validate_role_field(self):
         if self.role == "student":
             required_fields = [
-                self.degree,
-                self.major,
+                self.qualification_id,
+                self.program_id,
                 self.board,
-                self.study_year
+                self.study_level_id
             ]
             forbidden_fields = [self.designation, self.institute_id, self.registration_number]
+
+            validate_academic_selection(
+                self.qualification_id,
+                self.program_id,
+                self.study_level_id,
+                require_study_level=True)
+
+
             if any(field is not None for field in forbidden_fields):
                 raise ValueError("Student cannot provide teacher's information")
 
@@ -64,7 +85,7 @@ class UserSignup(BaseModel):
                 self.institute_id
             ]
             forbidden_fields = [
-                self.degree, self.major, self.board, self.study_year, self.registration_number
+                self.qualification_id, self.program_id, self.board, self.study_level_id, self.registration_number
             ]
             if any(field is not None for field in forbidden_fields):
                 raise ValueError("Teacher must provide just his/her own information.")
@@ -73,7 +94,7 @@ class UserSignup(BaseModel):
             required_fields = [
                 self.registration_number
             ]
-            forbidden_fields = [self.degree, self.major, self.board, self.study_year, self.designation, self.institute_id]
+            forbidden_fields = [self.qualification_id, self.program_id, self.board, self.study_level_id, self.designation, self.institute_id]
             if any(field is not None for field in forbidden_fields):
                 raise ValueError("Institute just provide registration number")
 

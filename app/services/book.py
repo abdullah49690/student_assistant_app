@@ -4,12 +4,11 @@ import re
 
 def create_book(book_data: dict ):
     metadata_field=[
-        "degree",
-        "major",
+        "qualification_id",
+        "program_id",
         "board",
         "subject",
-        "study_year",
-        "semester"
+        "study_level_id",
     ]
 
     for field in metadata_field:
@@ -31,12 +30,11 @@ def read_book(book_id):
     return book
 
 def find_all_books(
-        degree=None,
-        major=None,
+        qualification_id=None,
+        program_id=None,
         board=None,
         subject=None,
-        study_year=None,
-        semester=None,
+        study_level_id=None,
         search=None,
         page=1,
         limit=10
@@ -44,22 +42,20 @@ def find_all_books(
     filters = {}
 
     metadata_fields=[
-        "degree",
-        "major",
+        "qualification_id",
+        "program_id",
         "board",
         "subject",
-        "study_year",
-        "semester"
+        "study_level_id",
 
     ]
 
     metadata_values= {
-        "degree":degree,
-        "major":major,
+        "qualification_id":qualification_id,
+        "program_id":program_id,
         "board":board,
         "subject":subject,
-        "study_year":study_year,
-        "semester": semester
+        "study_level_id":study_level_id,
 
     }
 

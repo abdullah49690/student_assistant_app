@@ -54,16 +54,12 @@ def create_user(user: UserSignup) -> UserResponse:
 
 
     if user.role == "student":
-        assert user.degree is not None
-        assert user.major is not None
-        assert user.board is not None
-        assert user.study_year is not None
 
         user_data.update({
-            "degree": user.degree,
-            "major": user.major,
+            "qualification_id": user.qualification_id,
+            "program_id": user.program_id,
             "board": user.board,
-            "study_year": user.study_year})
+            "study_level_id": user.study_level_id})
 
 
 

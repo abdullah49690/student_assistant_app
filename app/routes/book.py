@@ -81,12 +81,11 @@ def download_book_pdf_route(book_id:str):
 
 @router.get("/books", status_code=200)
 def get_all_books(
-    degree: str | None=None,
-    major: str | None=None,
+    qualification_id: str | None=None,
+    program_id: str | None=None,
     board: str | None=None,
     subject: str | None=None,
-    study_year: str | None=None,
-    semester: str | None=None,
+    study_level_id: str | None=None,
     search: str | None=None,
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=10, ge=1, le=100)
@@ -94,7 +93,14 @@ def get_all_books(
 
 
     all_books = find_all_books(
-        degree, major, board, subject, study_year, semester, search, page, limit
+        qualification_id=qualification_id,
+        program_id=program_id,
+        board=board,
+        subject=subject,
+        study_level_id=study_level_id,
+        search=search,
+        page=page,
+        limit=limit
     )
     return all_books
 
