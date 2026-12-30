@@ -1,7 +1,10 @@
+from fastapi.responses import FileResponse
 from fastapi import APIRouter, File, Form, Depends, UploadFile
+from fastapi import HTTPException
+from pydantic import ValidationError
 from app.utils.dependencies import require_approved_role
 from app.schema.past_papers import UploadPastPaper
-from app.services.past_papers import get_past_papers, create_past_paper, get_available_past_papers
+from app.services.past_papers import get_past_papers, create_past_paper, get_past_paper_pdf_file, get_available_past_papers
 
 router = APIRouter(
     prefix="/teacher",
@@ -10,7 +13,6 @@ router = APIRouter(
 
 @router.post("/past-papers", status_code=201)
 async def upload_past_paper_route(
-    title: str = Form(...),
     subject: str = Form(...),
     qualification_id: str = Form(...),
     program_id: str = Form(...),
@@ -21,15 +23,25 @@ async def upload_past_paper_route(
     file: UploadFile = File(...),
     current_user: dict = Depends(require_approved_role("teacher"))):
 
-    paper_data = UploadPastPaper(
-        title=title,
-        subject=subject,
-        qualification_id=qualification_id,
-        program_id=program_id,
-        board=board,
-        study_level_id=study_level_id,
-        paper_year=paper_year
-    )
+    try:
+        paper_data = UploadPastPaper(
+            subject=subject,
+            qualification_id=qualification_id,
+            program_id=program_id,
+            board=board,
+            study_level_id=study_level_id,
+            paper_year=paper_year
+        )
+
+    except ValidationError as error:
+        raise HTTPException(
+            status_code=422,
+            detail= error.errors(
+                include_url = False,
+                include_context= False
+        )
+    ) from error
+
 
     return await create_past_paper(
         paper_data,
@@ -50,3 +62,60 @@ student_router = APIRouter(
 @student_router.get("/past-papers")
 def browse_past_paper(current_user:dict = Depends(require_approved_role("student"))):
     return get_available_past_papers(current_user)
+
+
+@student_router.get("/past-paper/{paper_id}/read")
+def read_past_paper_route(
+    paper_id: str,
+    current_user: dict = Depends(require_approved_role("student"))):
+
+    file_path, original_filename = get_past_paper_pdf_file(paper_id)
+
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        filename=original_filename,
+        content_disposition_type="inline"
+    )
+
+@student_router.get("/past-paper/{paper_id}/download")
+def download_past_paper_route(
+    paper_id: str,
+    current_user: dict = Depends(require_approved_role("student"))):
+
+    file_path, original_filename = get_past_paper_pdf_file(paper_id)
+
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        filename=original_filename,
+        content_disposition_type="attachment"
+    )
+
+@router.get("/past-paper/{paper_id}/read")
+def teacher_read_past_paper_route(
+    paper_id: str,
+    current_user: dict = Depends(require_approved_role("teacher"))):
+
+    file_path, original_filename = get_past_paper_pdf_file(paper_id)
+
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        filename=original_filename,
+        content_disposition_type="inline"
+    )
+
+@router.get("/past-paper/{paper_id}/download")
+def teacher_download_past_paper_route(
+    paper_id: str,
+    current_user: dict = Depends(require_approved_role("teacher"))):
+
+    file_path, original_filename = get_past_paper_pdf_file(paper_id)
+
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        filename=original_filename,
+        content_disposition_type="attachment"
+    )

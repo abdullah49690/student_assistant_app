@@ -2,13 +2,12 @@ from pydantic import BaseModel, field_validator, model_validator, Field
 from app.utils.academic import normalize_data, validate_academic_selection
 
 class UploadPastPaper(BaseModel):
-    title: str
     subject: str
     qualification_id :str
     program_id: str
     board: str
     study_level_id: str
-    paper_year: int = Field(ge=1900)
+    paper_year: int = Field(ge=2000)
 
 
     @field_validator(

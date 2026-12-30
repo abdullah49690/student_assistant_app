@@ -145,3 +145,68 @@ def get_available_notes(student:dict):
 
     return notes
 
+
+
+def get_notes_pdf_file(note_id: str) -> tuple[Path, str]:
+
+    # Validate mongodb ID
+    if not ObjectId.is_valid(note_id):
+        raise HTTPException(
+            status_code=400,
+            detail= "Invalid note ID."
+        )
+
+    # Retrieve note metadata
+    note = notes_collection.find_one(
+        {"_id": ObjectId(note_id)},
+        {
+            "file_path": 1,
+            "original_filename": 1
+        }
+    )
+
+    if note is None:
+        raise HTTPException(
+            status_code=404,
+            detail= "Note not found!"
+        )
+
+    # Retrieve stored PDF path
+    stored_path = note.get("file_path")
+
+    if not stored_path:
+        raise HTTPException(
+            status_code=500,
+            detail= "Note file path is missing!"
+        )
+
+    # convert stored path into absolute path
+    project_root = Path(__file__).resolve().parents[2]
+
+    relative_path = Path(stored_path.lstrip("/\\"))
+
+    file_path = (project_root / relative_path).resolve()
+
+    # Prevent directory traversal
+
+    if not file_path.is_relative_to(NOTES_DIR.resolve()):
+        raise HTTPException(
+            status_code=500,
+            detail= "Invalid stored file path!"
+        )
+
+    # Check file existence
+
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail= "PDF file does not exist!"
+        )
+
+    # safely prepare original filename
+
+    original_filename = note.get("original_filename") or file_path.name
+
+    original_filename = Path(str(original_filename).replace("\\", "/")).name
+
+    return file_path, original_filename

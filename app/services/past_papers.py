@@ -98,7 +98,6 @@ def get_past_papers(teacher_id: str):
         "uploaded_by": ObjectId(teacher_id)
     },
     {
-        "title":1,
         "subject":1,
         "qualification_id":1,
         "program_id":1,
@@ -129,7 +128,6 @@ def get_available_past_papers(student:dict):
     paper_cursor = papers_collection.find(
         query,
         {
-            "title":1,
             "subject":1,
             "qualification_id":1,
             "program_id":1,
@@ -147,3 +145,68 @@ def get_available_past_papers(student:dict):
         paper["_id"] = str(paper["_id"])
 
     return papers
+
+
+
+def get_past_paper_pdf_file(paper_id: str) -> tuple[Path, str]:
+
+    # 1. Validate MongoDB ObjectId
+    if not ObjectId.is_valid(paper_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Past Paper ID"
+        )
+
+    # 2. Retrieve paper metadata
+    paper = papers_collection.find_one(
+        {"_id": ObjectId(paper_id)},
+        {
+            "file_path": 1,
+            "original_filename": 1
+        }
+    )
+
+    if paper is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Past Paper not found!"
+        )
+
+    # 3. Retrieve stored PDF path
+    stored_path = paper.get("file_path")
+
+    if not stored_path:
+        raise HTTPException(
+            status_code=500,
+            detail="Past Paper file path is missing!"
+        )
+
+    # 4. Resolve absolute path
+    project_root = Path(__file__).resolve().parents[2]
+
+    relative_path = Path(stored_path.lstrip("/\\"))
+
+    file_path = (project_root / relative_path).resolve()
+
+    # 5. Prevent directory traversal
+    if not file_path.is_relative_to(PAST_PAPER_DIR.resolve()):
+        raise HTTPException(
+            status_code=500,
+            detail="Invalid stored file path!"
+        )
+
+    # 6. Check file existence
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Past Paper PDF does not exist!"
+        )
+
+    # 7. Retrieve safe original filename
+    original_filename = paper.get("original_filename") or file_path.name
+
+    original_filename = Path(
+        str(original_filename).replace("\\", "/")
+    ).name
+
+    return file_path, original_filename
